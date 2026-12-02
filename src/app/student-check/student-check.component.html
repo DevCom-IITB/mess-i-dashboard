@@ -1,0 +1,181 @@
+<app-app-bar class="mobile-view" [suffix]="app_bar_suffix"></app-app-bar>
+<div class="container">
+  <h1>Verify Students</h1>
+  <p class="intro">
+    Look up a student by roll number, card number (CSN) or hex and compare the database with ASC.
+    Fixes and additions are written to the database straight away.
+  </p>
+
+  <div class="tabs">
+    <button type="button" [class.active]="mode === 'single'" (click)="mode = 'single'">One student</button>
+    <button type="button" [class.active]="mode === 'bulk'" (click)="mode = 'bulk'">Many roll numbers</button>
+  </div>
+
+  <!-- ============================================================ single -->
+  <ng-container *ngIf="mode === 'single'">
+    <form class="search" (ngSubmit)="check()">
+      <select class="form-select" name="type" [(ngModel)]="inputType" aria-label="What you are entering">
+        <option value="auto">Detect automatically</option>
+        <option value="roll">Roll number</option>
+        <option value="csn">Card number (CSN)</option>
+        <option value="hex">Hex (e.g. 6C:FE:8F:EA)</option>
+      </select>
+      <input class="form-control" name="value" [(ngModel)]="value" placeholder="24B0335, 3935305324 or 6C:FE:8F:EA"
+             autocomplete="off" spellcheck="false" aria-label="Roll, card number or hex">
+      <button class="btn btn-warning" type="submit" [disabled]="loading || !value.trim()">
+        {{ loading ? 'Checking...' : 'Check' }}
+      </button>
+    </form>
+    <p class="hint" *ngIf="inputType === 'auto' && value.trim()">Searching as: {{ typeLabel(effectiveType) }}</p>
+
+    <div class="alert alert-danger" *ngIf="error">{{ error }}</div>
+    <div class="alert alert-success" *ngIf="message">{{ message }}</div>
+
+    <ng-container *ngIf="result as r">
+      <div class="query">
+        <span *ngIf="r.query.roll"><b>Roll</b> {{ r.query.roll }}</span>
+        <span *ngIf="r.query.csn"><b>CSN</b> {{ r.query.csn }}</span>
+        <span *ngIf="r.query.hex"><b>Hex</b> {{ r.query.hex }}</span>
+      </div>
+
+      <div class="alert alert-warning" *ngIf="r.asc_error">{{ r.asc_error }}</div>
+
+      <div class="status" [class.ok]="!r.issues.length" [class.bad]="r.issues.length">
+        <ng-container *ngIf="!r.issues.length">Everything matches.</ng-container>
+        <ng-container *ngIf="r.issues.length">{{ r.issues.length }} problem{{ r.issues.length > 1 ? 's' : '' }} found</ng-container>
+      </div>
+      <ul class="issues" *ngIf="r.issues.length">
+        <li *ngFor="let i of r.issues" [attr.data-code]="i.code">{{ i.message }}</li>
+      </ul>
+
+      <div class="actions" *ngIf="r.can_add || r.can_fix">
+        <button class="btn btn-success" *ngIf="r.can_add" (click)="addStudent()" [disabled]="working">
+          Add {{ r.asc?.roll }} to database from ASC
+        </button>
+        <button class="btn btn-primary" *ngIf="r.can_fix" (click)="loadPlan()" [disabled]="working">
+          {{ working && !plan ? 'Working out changes...' : 'Fix from ASC...' }}
+        </button>
+      </div>
+
+      <!-- Fix plan -->
+      <div class="plan" *ngIf="plan as p">
+        <h2>Changes for {{ p.roll }}</h2>
+        <div class="alert alert-warning" *ngIf="planNote">{{ planNote }}</div>
+        <p *ngIf="!p.changes.length && !p.unresolved.length">Nothing to change.</p>
+        <table class="table table-sm" *ngIf="p.changes.length">
+          <thead><tr><th>Roll</th><th>Field</th><th>Now</th><th></th><th>New</th><th>Why</th></tr></thead>
+          <tbody>
+            <tr *ngFor="let c of p.changes">
+              <td>{{ c.roll }}</td>
+              <td>{{ fieldLabel(c.field) }}</td>
+              <td class="mono old">{{ c.from || '(empty)' }}</td>
+              <td>&rarr;</td>
+              <td class="mono new">{{ c.to || '(cleared)' }}</td>
+              <td class="why">{{ c.reason }}</td>
+            </tr>
+          </tbody>
+        </table>
+        <div *ngIf="p.unresolved.length" class="alert alert-warning">
+          <b>Needs a manual look:</b>
+          <ul><li *ngFor="let u of p.unresolved">{{ u.roll }}: {{ u.reason }}</li></ul>
+        </div>
+        <div class="actions">
+          <button class="btn btn-primary" *ngIf="p.changes.length" (click)="applyPlan()" [disabled]="working">
+            {{ working ? 'Applying...' : 'Apply ' + p.changes.length + ' change' + (p.changes.length > 1 ? 's' : '') }}
+          </button>
+          <button class="btn btn-outline-secondary" (click)="plan = null" [disabled]="working">Cancel</button>
+        </div>
+      </div>
+
+      <div class="cards">
+        <div class="card-box">
+          <h2>ASC</h2>
+          <ng-container *ngIf="r.asc as a; else noAsc">
+            <dl>
+              <dt>Roll</dt><dd>{{ a.roll }}</dd>
+              <dt>Name</dt><dd>{{ a.name }}</dd>
+              <dt>Hostel</dt><dd>{{ a.hostel }}</dd>
+              <dt>Room</dt><dd>{{ a.room }}</dd>
+              <dt>CSN</dt><dd class="mono">{{ a.csn || '-' }}</dd>
+              <dt>Hex</dt><dd class="mono">{{ a.hex || '-' }}</dd>
+            </dl>
+          </ng-container>
+          <ng-template #noAsc><p class="muted">{{ r.asc_error ? 'Not checked' : 'Not found in ASC' }}</p></ng-template>
+        </div>
+
+        <div class="card-box wide">
+          <h2>Database</h2>
+          <p class="muted" *ngIf="!r.records.length">No matching records.</p>
+          <table class="table table-sm" *ngIf="r.records.length">
+            <thead><tr><th>Roll</th><th>Name</th><th>Hostel</th><th>Room</th><th>Hex</th><th>CSN</th><th>Mess</th><th></th></tr></thead>
+            <tbody>
+              <tr *ngFor="let rec of r.records" [class.student]="rec.is_student">
+                <td>
+                  <a href="" (click)="$event.preventDefault(); inputType = 'roll'; check('roll', rec.roll)">{{ rec.roll }}</a>
+                </td>
+                <td [class.mismatch]="isMismatch(rec, 'name')">{{ rec.name }}</td>
+                <td [class.mismatch]="isMismatch(rec, 'hostel')">{{ rec.hostel }}</td>
+                <td [class.mismatch]="isMismatch(rec, 'room')">{{ rec.room }}</td>
+                <td class="mono" [class.mismatch]="isMismatch(rec, 'hex')">{{ rec.hex || '(empty)' }}</td>
+                <td class="mono">{{ rec.csn || '-' }}</td>
+                <td>{{ rec.mess_allowed === false ? 'Off' : 'On' }}</td>
+                <td class="tags">
+                  <span class="tag" *ngIf="rec.is_student">this student</span>
+                  <span class="tag warn" *ngIf="rec.holds_query_card && !rec.is_student">has this card</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </ng-container>
+  </ng-container>
+
+  <!-- ============================================================ bulk -->
+  <ng-container *ngIf="mode === 'bulk'">
+    <p class="hint">
+      Paste roll numbers separated by spaces, commas or new lines (up to 300). Each one is checked against ASC.
+      You can then add the missing ones and update the rest, like <code>manage.py bulkAdd</code> / <code>bulkASCUpdate</code>.
+    </p>
+    <textarea class="form-control" rows="6" [(ngModel)]="bulkText" placeholder="24B0335, 24B0336&#10;23D1234"
+              [disabled]="bulkRunning" aria-label="Roll numbers"></textarea>
+    <div class="actions">
+      <button class="btn btn-warning" (click)="runBulk()" [disabled]="bulkRunning || !bulkText.trim()">
+        {{ bulkRunning ? 'Working...' : 'Check ' + parseRolls().length + ' roll number' + (parseRolls().length === 1 ? '' : 's') }}
+      </button>
+      <button class="btn btn-success" *ngIf="missingRows.length" (click)="addAllMissing()" [disabled]="bulkRunning">
+        Add {{ missingRows.length }} missing
+      </button>
+      <button class="btn btn-primary" *ngIf="fixableRows.length" (click)="fixAll()" [disabled]="bulkRunning">
+        Update {{ fixableRows.length }} from ASC
+      </button>
+    </div>
+    <div class="alert alert-info" *ngIf="bulkMessage">{{ bulkMessage }}</div>
+
+    <p *ngIf="rows.length" class="summary">
+      {{ okCount }} OK · {{ missingRows.length }} missing from database · {{ fixableRows.length }} can be updated ·
+      {{ rows.length - okCount - missingRows.length - fixableRows.length }} other
+    </p>
+    <table class="table table-sm bulk" *ngIf="rows.length">
+      <thead><tr><th>Roll</th><th>Status</th><th>Problems</th><th></th></tr></thead>
+      <tbody>
+        <tr *ngFor="let row of rows" [class.ok]="row.state === 'done' && !row.result?.issues?.length">
+          <td>{{ row.roll }}</td>
+          <td>
+            <ng-container [ngSwitch]="row.state">
+              <span *ngSwitchCase="'pending'" class="muted">waiting</span>
+              <span *ngSwitchCase="'checking'" class="muted">checking...</span>
+              <span *ngSwitchCase="'working'" class="muted">updating...</span>
+              <span *ngSwitchCase="'error'" class="text-danger">{{ row.error }}</span>
+              <span *ngSwitchDefault>{{ row.result?.issues?.length ? 'Problems' : 'OK' }}<ng-container *ngIf="row.note"> · {{ row.note }}</ng-container></span>
+            </ng-container>
+          </td>
+          <td class="small">
+            <div *ngFor="let i of row.result?.issues">{{ i.message }}</div>
+          </td>
+          <td><button class="btn btn-sm btn-outline-secondary" *ngIf="row.result" (click)="viewRow(row)">View</button></td>
+        </tr>
+      </tbody>
+    </table>
+  </ng-container>
+</div>

@@ -55,6 +55,7 @@ import { MatTableModule } from '@angular/material/table';
 import { MatSnackBarModule } from '@angular/material/snack-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { MatTooltipModule } from '@angular/material/tooltip';
+import { StudentCheckComponent } from './student-check/student-check.component';
 import { DeviceListComponent } from './device-list/device-list.component';
 import { GuestCardComponent } from './components/guest-card/guest-card.component';
 import { MealCalenderComponent } from './meal-calender/meal-calender.component';
@@ -113,6 +114,7 @@ export const MY_DATE_FORMATS = {
         GuestCardComponent,
         MealCalenderComponent,
         MenuPreviewComponent,
+        StudentCheckComponent,
     ],
     bootstrap: [AppComponent], imports: [BrowserModule,
         AppRoutingModule,

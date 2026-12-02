@@ -52,6 +52,12 @@ export class HomeComponent implements OnInit {
       description: 'List of connected devices',
       role: 'staff'
     },
+    {
+      title: 'Verify Students',
+      redirect: '/verify-students',
+      description: 'Check roll and card numbers against ASC',
+      role: 'admin'
+    },
   ]; 
   }
 
@@ -109,6 +115,7 @@ export class HomeComponent implements OnInit {
       case 'dean': return !this.auth_service.isDean();
       case 'rebate': return this.auth_service.isRebate();
       case 'staff': return this.auth_service.isStaff();
+      case 'admin': return this.auth_service.isAdmin();
       case 'studentOrStaff': return (this.auth_service.isStudent() || this.auth_service.isStaff()) ;
       default: return false;
     }
