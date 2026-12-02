@@ -1,11 +1,56 @@
-<div class="device-card">
+<div class="device-card" [class.inactive]="device.active === false">
     <img class="" src="assets/tablet.png">
     <div class="device-data">
-        <h3>{{device.hostel}} Device {{device.id}}</h3>
-        <p class="version">Version: {{device.version}}</p>
-        <div class="device-info">
-            <p id="last-sync">Last Synced: {{device.sync}}</p>
-            <p *ngIf="device.cards" id="cards-no">Cards: {{device.cards.toString()}}</p>
+        <div class="device-head">
+            <h3>{{device.hostel}} · {{title}}</h3>
+            <span *ngIf="device.active === false" class="badge badge-inactive">Inactive</span>
+            <span *ngIf="device.active !== false && lastSyncFailed" class="badge badge-warn"
+                  title="The last sync request has no matching successful sync">Last sync failed</span>
+            <span class="actions" *ngIf="canManage">
+                <button type="button" (click)="rename()" [disabled]="busy">Rename</button>
+                <button type="button" (click)="remove()" [disabled]="busy">Remove</button>
+            </span>
         </div>
+
+        <p class="version">
+            Version: {{device.version || 'unknown'}}
+            <ng-container *ngIf="device.device_model"> · {{device.device_model}}</ng-container>
+            <ng-container *ngIf="device.device_os"> · {{device.device_os}}</ng-container>
+        </p>
+
+        <p *ngIf="device.username" class="user">
+            Logged in as <b>{{device.username}}</b><ng-container *ngIf="device.email && device.email !== device.username"> ({{device.email}})</ng-container>
+            <ng-container *ngIf="device.logged_in_at"> since {{formatTime(device.logged_in_at)}}</ng-container>
+        </p>
+
+        <div class="device-times">
+            <p id="last-sync">
+                <span class="label">Last synced</span>
+                {{formatTime(lastSync)}}
+                <span class="muted" *ngIf="lastSync">({{ago(lastSync)}}<ng-container *ngIf="device.last_sync_type">, {{device.last_sync_type}}</ng-container>)</span>
+            </p>
+            <p *ngIf="device.device_id">
+                <span class="label">Last hard sync</span>
+                {{formatTime(device.last_hard_sync)}}
+                <span class="muted" *ngIf="device.last_hard_sync">({{ago(device.last_hard_sync)}})</span>
+            </p>
+            <p *ngIf="device.device_id">
+                <span class="label">Last soft sync</span>
+                {{formatTime(device.last_soft_sync)}}
+                <span class="muted" *ngIf="device.last_soft_sync">({{ago(device.last_soft_sync)}})</span>
+            </p>
+            <p *ngIf="device.device_id">
+                <span class="label">Last upload</span>
+                {{formatTime(device.last_upload)}}
+                <span class="muted" *ngIf="device.last_upload">({{ago(device.last_upload)}})</span>
+            </p>
+            <p *ngIf="lastSyncFailed">
+                <span class="label">Last sync request</span>
+                {{formatTime(device.last_sync_attempt)}}
+                <span class="muted">({{device.last_sync_attempt_type}})</span>
+            </p>
+        </div>
+
+        <p *ngIf="device.cards?.length" id="cards-no">Cards: {{device.cards.join(', ')}}</p>
     </div>
-</div> 
+</div>

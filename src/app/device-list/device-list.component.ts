@@ -8,6 +8,7 @@ import { StudentdataService } from '../studentdata.service';
 })
 export class DeviceListComponent implements OnInit {
     app_bar_suffix : string = "Devices";
+    showInactive = false;
     devices:any = [
     // {
     //   hostel: 'Brahmaputra',
@@ -40,10 +41,17 @@ export class DeviceListComponent implements OnInit {
 
   populateDevices(): void {
     this.data_service.getDevices().then((res:any) => {
-      this.devices = res;
-      console.log("Devices fetched successfully:", this.devices);
+      this.devices = Array.isArray(res) ? res : [];
     }).catch((e) => {
       console.error("Error fetching devices:", e);
     });
+  }
+
+  get activeDevices(): any[] {
+    return this.devices.filter((d: any) => d.active !== false);
+  }
+
+  get inactiveDevices(): any[] {
+    return this.devices.filter((d: any) => d.active === false);
   }
 }

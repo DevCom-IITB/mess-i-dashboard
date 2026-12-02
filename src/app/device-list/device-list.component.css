@@ -1,3 +1,13 @@
+.inactive-toggle{
+    margin: 8px 0;
+    padding: 6px 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #fff;
+}
+.no-devices{
+    color: #ccc;
+}
 @media screen and (max-width: 431px){
     .main{
         min-height: 100vh;

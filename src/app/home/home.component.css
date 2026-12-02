@@ -20,6 +20,17 @@
 #device-container{
     margin-top: 24px;
 }
+.inactive-toggle{
+    margin: 8px 0 4px;
+    padding: 4px 12px;
+    border: 1px solid #ccc;
+    border-radius: 6px;
+    background: #fff;
+    cursor: pointer;
+}
+.no-devices{
+    color: #777;
+}
 .student-card, #mobile-logout-btn{
     display: none;
 }

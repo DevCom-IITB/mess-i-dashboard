@@ -1,6 +1,15 @@
 <div class="main">
     <app-app-bar [suffix]="app_bar_suffix"></app-app-bar>
-    <ng-container *ngFor="let device of devices">
-        <app-devices [device]="device"></app-devices> 
-    </ng-container>   
+    <ng-container *ngFor="let device of activeDevices">
+        <app-devices [device]="device" (changed)="populateDevices()"></app-devices>
+    </ng-container>
+    <p *ngIf="!activeDevices.length" class="no-devices">No devices have synced in the last 14 days.</p>
+    <button *ngIf="inactiveDevices.length" type="button" class="inactive-toggle" (click)="showInactive = !showInactive">
+        {{showInactive ? 'Hide' : 'Show'}} inactive devices ({{inactiveDevices.length}})
+    </button>
+    <ng-container *ngIf="showInactive">
+        <ng-container *ngFor="let device of inactiveDevices">
+            <app-devices [device]="device" (changed)="populateDevices()"></app-devices>
+        </ng-container>
+    </ng-container>
 </div>

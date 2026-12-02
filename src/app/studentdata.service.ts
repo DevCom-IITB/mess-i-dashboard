@@ -467,7 +467,7 @@ export class StudentdataService {
     }
     )
   } 
-  async getDevices(){
+  async getDevices(includeInactive: boolean = true){
     let url = this.baseurl.concat("/devices");
     return new Promise((resolve,reject)=>
     {
@@ -477,6 +477,7 @@ export class StudentdataService {
           'rejectUnauthorized':'false' 
         },
         params:{
+          all: includeInactive ? 'true' : 'false'
         },withCredentials:true
       }).subscribe((res)=>{
         resolve(res);
@@ -486,6 +487,26 @@ export class StudentdataService {
     }
     )
   } 
+
+  renameDevice(deviceId: string, label: string){
+    let url = this.baseurl.concat("/devices/", deviceId);
+    return this.http.patch(url, {label: label}, {
+      headers:{
+        'x-access-token':this.auth.getToken(),
+        'rejectUnauthorized':'false'
+      }, withCredentials:true
+    });
+  }
+
+  removeDevice(deviceId: string){
+    let url = this.baseurl.concat("/devices/", deviceId);
+    return this.http.delete(url, {
+      headers:{
+        'x-access-token':this.auth.getToken(),
+        'rejectUnauthorized':'false'
+      }, withCredentials:true, responseType: 'text'
+    });
+  }
 
   getImage(roll:string): Observable<Blob>{
     // console.log("hi");

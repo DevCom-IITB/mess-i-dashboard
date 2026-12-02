@@ -17,6 +17,7 @@ export class HomeComponent implements OnInit {
   private adminRoutes: string[] = [];
   mobile_cards: any[] = [];
   devices:any[] = [];
+  showInactiveDevices = false;
   date:string;
 
   constructor(private data_service:StudentdataService, public auth_service: AuthService, private router: Router,private auth:AuthService) {
@@ -74,16 +75,28 @@ export class HomeComponent implements OnInit {
     });
   
 
+    this.loadDevices();
+  }
+
+  loadDevices(){
     this.data_service.getDevices().then((res)=>{
-    if (Array.isArray(res)) {
-      this.devices = res;
-    } else {
-      console.error('Expected devices to be an array but got:', res);
-      this.devices = []; 
-    }
-  }).catch((e)=>{
-    console.log(e);
-  });
+      if (Array.isArray(res)) {
+        this.devices = res;
+      } else {
+        console.error('Expected devices to be an array but got:', res);
+        this.devices = [];
+      }
+    }).catch((e)=>{
+      console.log(e);
+    });
+  }
+
+  get activeDevices(): any[] {
+    return this.devices.filter(d => d.active !== false);
+  }
+
+  get inactiveDevices(): any[] {
+    return this.devices.filter(d => d.active === false);
   }
 
   updateList(rebateID: any){
